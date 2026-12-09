@@ -31,6 +31,9 @@ class _Recorder:
     def circle(self, *args, **kwargs):
         self._shape("circle", args, kwargs)
 
+    def polygon(self, *args, **kwargs):
+        self._shape("polygon", args, kwargs)
+
 
 def queue(sheet, draw, x, y, **kwargs):
     """Collect one unit's notation; flush after every unit has been collected."""
@@ -67,6 +70,11 @@ def _boxes(sheet, commands):
         elif name == "circle":
             x, y, radius = args
             boxes.append((x - radius, y - radius, x + radius, y + radius))
+        elif name == "polygon":
+            pts, = args
+            xs = [px for px, _ in pts]
+            ys = [py for _, py in pts]
+            boxes.append((min(xs), min(ys), max(xs), max(ys)))
         else:
             raise ValueError(f"Unsupported notation primitive: {name}")
     return boxes
@@ -84,11 +92,17 @@ def _touches(a, b, pad):
 def _translated(commands, dx, dy):
     for name, args, kwargs in commands:
         args = list(args)
-        args[0] += dx
-        args[1] += dy
-        if name == "line":
-            args[2] += dx
-            args[3] += dy
+        if name == "polygon":
+            # ⚠ A polygon's first argument is the POINT LIST, not an x. Moved
+            # the way every other primitive is moved, args[0] += dx adds a float
+            # to a list and args[1] runs off the end of a one-item args.
+            args[0] = [(px + dx, py + dy) for px, py in args[0]]
+        else:
+            args[0] += dx
+            args[1] += dy
+            if name == "line":
+                args[2] += dx
+                args[3] += dy
         yield name, tuple(args), kwargs
 
 
