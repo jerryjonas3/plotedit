@@ -20,6 +20,15 @@ class _Recorder:
         self.groups[self.phase].append(("text", args, kwargs))
 
     def _shape(self, name, args, kwargs):
+        # Only text is handled during the front and fixed phases, so a shape
+        # recorded there would be filed as "back" and silently relocate behind
+        # the instrument. Fail here, at the call that emitted it.
+        if self.phase != "back":
+            raise AssertionError(
+                f"notation emitted {name!r} during the {self.phase!r} phase; "
+                "only text is handled there. Decide where it belongs "
+                "before recording it."
+            )
         self.groups["back"].append((name, args, kwargs))
 
     def line(self, *args, **kwargs):
